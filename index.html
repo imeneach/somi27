@@ -1,0 +1,1884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../images/logo-removebg-preview.png">
+    <title>Open when</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyD4z_1fRHzqQO3Dlk9H7rj98yBfwDq8OIA",
+  authDomain: "openwhen-c45b8.firebaseapp.com",
+  projectId: "openwhen-c45b8",
+  storageBucket: "openwhen-c45b8.firebasestorage.app",
+  messagingSenderId: "1028854155786",
+  appId: "1:1028854155786:web:308f3e21d23485806a6df3",
+  measurementId: "G-ZQYCGVJWP9"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);</script>
+    <style>
+        h1{
+            color: #ffffff;
+        }
+        /* Apply Inter font and a light gray background to the body */
+        body {
+            font-family: "Inter", sans-serif;
+            background-color: rgba(0, 0, 0, 0.934); /* Light gray background */
+            overflow-x: hidden; /* Prevent horizontal scroll on smaller screens */
+        }
+        /* Base styling for each individual letter card */
+        .letter-card {
+            background-color: #ffffff; /* White background for the card */
+            border-radius: 12px; /* Rounded corners for the card */
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
+            padding: 16px; /* Reduced padding slightly for better image fit */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative; /* For positioning children */
+            cursor: pointer; /* Indicate clickable */
+            /* Smooth transitions for scaling, shadow, and positioning */
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out,
+                        width 0.3s ease-in-out, height 0.3s ease-in-out,
+                        padding 0.3s ease-in-out, border-radius 0.3s ease-in-out;
+            z-index: 1; /* Default z-index */
+            will-change: transform, z-index, width, height, padding; /* Optimize for animation */
+            /* New: Set a minimum width for the cards in the grid */
+            min-width: 200px; /* Adjust as needed, this will make them wider */
+        }
+        /* Styling for the letter cover (image and initial title) */
+        .letter-cover {
+            width: 100%; /* Ensure cover takes full width of the card */
+            height: 220px; /* Increased height for the cover image area */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px; /* Rounded corners for the cover area */
+        }
+        .letter-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* Retained 'cover' as requested for slight cropping */
+            border-radius: 8px;
+        }
+        /* Overlay text for the letter cover - now always hidden */
+        .letter-cover-text {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(0, 0, 0, 0.694); /* Semi-transparent white background */
+            color:rgba(255, 255, 255, 0.75); /* Dark gray text */
+            font-size: 1.5rem; /* Text size */
+            font-weight: 600; /* Semi-bold */
+            opacity: 0; /* Always hidden */
+            transition: opacity 0.3s ease-in-out; /* Smooth fade in/out */
+            border-radius: 8px;
+        }
+        /* Styling for the hidden letter content */
+        .letter-content {
+            display: none; /* Hidden by default */
+            padding: 20px;
+            text-align: left;
+            overflow-y: auto; /* Enable scrolling for long content */
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+        }
+        /* Overlay backdrop for the opened state */
+        .backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.768); /* Dark semi-transparent overlay */
+            z-index: 99; /* Below the opened letter, above everything else */
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+            pointer-events: none; /* Allows clicks to pass through initially */
+        }
+        .backdrop.active {
+            opacity: 1;
+            pointer-events: auto; /* Enable clicks when active */
+        }
+        /* State: Selected (first click) */
+        .letter-card.selected {
+            position: fixed; /* Fix position relative to viewport */
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(1.1); /* Center and slightly enlarge */
+            z-index: 100; /* Bring to front immediately */
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2); /* More prominent shadow */
+            width: clamp(280px, 60vw, 500px); /* Responsive width for selected state */
+            height: clamp(250px, 45vh, 400px); /* Adjusted height for selected state */
+            padding: 0; /* Remove padding to make image fill */
+        }
+        .letter-card.selected .letter-cover {
+            height: 100%; /* Cover fills the entire card in selected state */
+        }
+        /* State: Opened (second click) */
+        .letter-card.opened {
+            width: 90vw; /* Wider */
+            max-width: 800px; /* Max width for larger screens */
+            height: 90vh; /* Taller */
+            max-height: 600px; /* Max height for larger screens */
+            padding: 24px; /* Add padding back for content */
+            border-radius: 16px; /* Slightly more rounded */
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3); /* Even more prominent shadow */
+            z-index: 101; /* Bring even further to front immediately */
+            display: flex; /* Ensure flex layout for content */
+            flex-direction: column;
+            justify-content: flex-start; /* Align content to top */
+            align-items: flex-start; /* Align content to left */
+            /* Ensure centering properties are maintained */
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .letter-card.opened .letter-cover {
+            display: none; /* Hide cover when opened */
+        }
+        .letter-card.opened .letter-content {
+            display: block; /* Show content when opened */
+            flex-grow: 1; /* Allow content to take available space */
+        }
+        /* Close button styling */
+        .close-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: #ef4444; /* Red background */
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            z-index: 102; /* Above the letter card */
+            opacity: 0; /* Hidden by default */
+            transition: opacity 0.3s ease-in-out;
+        }
+        .letter-card.opened .close-button {
+            opacity: 1; /* Show when opened */
+        }
+        /* Style for opened letter indicator */
+        .letter-card.opened-by-someone::before {
+            content: '✓'; /* Checkmark for opened letters */
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background-color: #4CAF50; /* Green background */
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+            z-index: 10;
+        }
+
+
+        .voice-button {
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        background-color: #3b82f6;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s, background-color 0.2s;
+    }
+    .voice-button:hover {
+        transform: scale(1.1);
+        background-color: #2563eb;
+    }
+    .spinner {
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        border-top: 4px solid #fff;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    </style>
+</head>
+<body class="p-4">
+    <!-- Main container for the entire page, centering content vertically and horizontally -->
+    <div class="min-h-screen flex flex-col items-center justify-center py-10">
+        <!-- Main heading of the website -->
+        <h1 class="text-4xl font-bold text-gray-800 mb-8" style="color: #ffffff;">Your open when</h1>
+        <!-- Grid container for the letter cards -->
+        <!-- Responsive grid layout: 1 column on small screens, 2 on medium, 3 on large, 4 on extra large -->
+        <div id="letters-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 w-full max-w-6xl">
+            <!-- Letter Cards will be dynamically generated here by JavaScript -->
+        </div>
+
+    </div>
+    
+    <!-- Global Backdrop Element -->
+    <div id="global-backdrop" class="backdrop"></div>
+
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        
+
+        /**
+         * Records that a letter has been opened in Firestore.
+         * @param {string} letterId - The ID of the letter that was opened.
+         */
+        async function trackLetterOpening(letterId) {
+            if (!db || !userId) {
+                console.error("Firestore or User ID not initialized. Cannot track letter opening.");
+                return;
+            }
+            try {
+                // Use setDoc to create or update a document for this letter
+                // This ensures only one entry per letter, updated with the last opener
+                await setDoc(doc(openedLettersCollectionRef, letterId), {
+                    letterId: letterId,
+                    openedBy: userId,
+                    openedAt: serverTimestamp() // Firestore timestamp
+                }, { merge: true }); // Merge ensures existing fields are not overwritten
+                console.log(`Letter '${letterId}' opened by '${userId}' recorded.`);
+            } catch (e) {
+                console.error("Error tracking letter opening:", e);
+            }
+        }
+
+        /**
+         * Listens for real-time updates on opened letters from Firestore and updates the UI.
+         */
+        function listenForOpenedLetters() {
+            if (!db) {
+                console.error("Firestore not initialized. Cannot listen for opened letters.");
+                return;
+            }
+
+            const openedLettersList = document.getElementById('opened-letters-list');
+            onSnapshot(openedLettersCollectionRef, (snapshot) => {
+                openedLettersList.innerHTML = ''; // Clear current list
+                if (snapshot.empty) {
+                    openedLettersList.innerHTML = '<li class="text-gray-500">No letters opened yet.</li>';
+                    return;
+                }
+
+                // Clear all existing checkmarks first to reflect current state accurately
+                document.querySelectorAll('.letter-card').forEach(card => {
+                    card.classList.remove('opened-by-someone');
+                });
+
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const letterTitle = letterData.find(l => l.id === data.letterId)?.title || `Unknown Letter (${data.letterId})`;
+                    const openedAt = data.openedAt ? new Date(data.openedAt.toDate()).toLocaleString() : 'N/A';
+
+                    const listItem = document.createElement('li');
+                    listItem.className = 'bg-gray-50 p-3 rounded-md shadow-sm text-gray-700';
+                    listItem.innerHTML = `
+                        <span class="font-semibold">${letterTitle}</span> opened by
+                        <span class="font-medium text-indigo-600 break-all">${data.openedBy}</span> on
+                        <span class="text-sm text-gray-500">${openedAt}</span>
+                    `;
+                    openedLettersList.appendChild(listItem);
+
+                    // Add visual indicator to the letter card itself
+                    const letterCard = document.querySelector(`.letter-card[data-letter-id="${data.letterId}"]`);
+                    if (letterCard) {
+                        letterCard.classList.add('opened-by-someone');
+                    }
+                });
+            }, (error) => {
+                console.error("Error listening to opened letters:", error);
+                openedLettersList.innerHTML = `<li class="text-red-500">Error loading activity: ${error.message}</li>`;
+            });
+        }
+
+        // --- START: Letter Data Configuration ---
+        // You can edit the title and content for each letter here.
+        // Make sure to keep the 'imageSrc' paths correct.
+        const letterData = [
+            {
+                id: 'letter-1',
+                title: 'Open when you first receive these letters',
+                content: `
+Hi, Sunshine ☀️
+
+If you’re holding this, it means you’ve just opened a little time capsule — one that asks nothing from you except to feel. These letters aren’t here to fix things. They’re just small pauses in your days: a shoulder to lean on, a whisper that says you’re not alone.
+
+I don’t know exactly where you are right now — maybe tired, maybe healing, maybe somewhere in between — but I know you’ve made it this far, and that’s something to be proud of.
+I’ve written to every version of you I can imagine: the strong one, the lost one, the one holding back tears, and the one laughing too loud just to feel okay again.
+
+So think of this as our quiet promise: that I’ll always be here for you, even from miles away.
+When you’re proud, when you’re hurting, when the world feels too heavy, or when you just need to be reminded that someone loves you — open one of these. You’ll find a piece of me waiting for you there.
+
+You’re never truly alone. Not in the small hours. Not in the noise. Not when you’re laughing or when you don’t know why you’re crying. I’m here — tucked inside every envelope.
+
+Here are the rules (yes, there are rules 😌):
+
+❌ No peeking ahead — let the magic stay intact.
+
+💌 Open only when the title really matches your moment. These aren’t distractions; they’re lifelines.
+
+🌙 Two letters max per week. Let them breathe. Let you breathe.
+
+🕊️ Keep them safe. I poured time, heart, and tiny pieces of my soul into every word.
+
+These letters aren’t about me. They’re about you — the you that keeps going, even when it’s hard. The you who forgets how soft you once were. The you who’s still learning what it means to be okay.
+
+And still, yes — I miss you.
+So, let’s begin. Whenever you’re ready. 💫`,
+                imageSrc: 'openwhenimages/1.png'},
+            {
+                id: 'letter-2',
+                title: 'Open when you feel overwhelmed by your own mind',
+                content: `<strong>"You are not the darkness you endured. You are the light that refused to surrender." – John Mark Green</strong>
+Hi love,
+
+Breathe.
+
+If you’re opening this, I’m guessing your chest feels tight and your thoughts are louder than the room you’re sitting in. Maybe you’re scrolling between apps, maybe you’re lying on your back staring at the ceiling, or maybe you’re doing absolutely nothing — yet somehow, everything feels like too much.
+
+That’s the thing about our minds — they turn everything inward. Suddenly you’re fighting invisible battles, and no one around you even knows. It’s draining, I know. But you’ve been here before. You’ve made it out every single time. Maybe not easily. Maybe not quickly. But you always do.
+
+So, let me sit next to you for a bit. You can’t see me, but I’m on your left — closer to your heart, to quiet the noise in your head. You don’t need to perform or pretend. You don’t have to fix anything right now. Just be here, with me.
+
+Here’s something I’ve learned: sometimes the loudest moments don’t come from chaos outside, but from echoes inside — old thoughts, unhealed memories, questions with no answers. They disguise themselves as logic and trick you into believing you’re the problem.
+
+You’re not.
+
+What’s happening in your mind right now isn’t proof that something’s wrong with you — it’s proof that you feel deeply. That you care. That you hold things long after others let them go. You’re not broken, love. You’re just human — sensitive, aware, real. And while that can feel heavy, it’s also what makes you beautiful.
+
+If your mind won’t stop running in circles, try this:
+• Name five things you can see — really see them.
+• Touch something cold. (Metal, water, your wrist — anything grounding.)
+• Say out loud: “This will pass. It always does. I am not my worst thought.”
+
+You don’t need to silence your thoughts. Just turn down their volume. Let them hum quietly in the background — they don’t get to be the main voice tonight.
+
+And please, drink some water. I know it sounds cliché, but sometimes even your brain just needs a small act of care.
+
+You don’t owe anyone productivity when your heart feels heavy. You don’t need to justify your quiet. You don’t have to fix yourself to deserve love.
+
+I love you exactly as you are right now — overwhelmed, messy, tired, or lost. Not because it’s perfect, but because it’s you.
+
+So breathe again. Let this page hold you for a while.
+You can let go — just for tonight.
+
+I’ll still be here, waiting on this page, whenever you need to come back.
+
+Always. 💌`,
+                imageSrc: 'openwhenimages/2.png'},
+            {
+                id: 'letter-3',
+                title: 'Open when you can\'t find motivation',
+                content: `<strong>"Do not wait until the conditions are perfect to begin. Beginning makes the conditions perfect." – Alan Cohen</strong>
+Hi sweetheart,
+
+I have a feeling I know what kind of day this is.
+
+You probably woke up already feeling tired — not the sleepy kind, but the kind that makes even existing feel like a heavy task. Like the world built a wall overnight, and everything you need to do is waiting behind it. You want to move, but you just… can’t.
+And then that awful little voice sneaks in: “What’s wrong with me?”
+
+Stop right there.
+
+There’s nothing wrong with you. You’re not lazy. You’re not failing. You’re not wasting your potential.
+You’re just… depleted (a fancy word I pretended to learn during my “IELTS prep” phase — which was mostly snacks and procrastination). Maybe you’re burnt out. Maybe you’re scared to start because you know once you do, you’ll give it everything you have — and right now, you’re not sure there’s much left to give.
+
+That’s okay. Truly.
+
+Let’s shift the lens a little.
+You don’t need to want to do the thing. You just need to take the smallest, gentlest next step:
+
+If it’s a task, open the document. That’s it.
+
+If it’s exercise, change into something comfy.
+
+If it’s writing, open a blank page and title it “nothing yet.”
+
+That’s all. Because movement builds momentum — and waiting for motivation is a trap. The fire isn’t found, it’s built.
+
+But if you don’t move today, that’s okay too.
+Read that again. That’s okay too.
+
+Your worth does not disappear on unproductive days.
+You are not your to-do list.
+You are not your progress chart.
+You are not only lovable when you’re achieving.
+
+Sometimes, the most productive thing you can do is pause. Let your system reset. Let your mind breathe. Even machines overheat — and you, my love, are human.
+
+You’ve been here before, remember? And every time, somehow, you find your way back. You always do. I trust that. I trust you.
+
+And I’m proud of you — not for “pushing through,” but for showing up. For being honest. For opening this.
+
+Try again tomorrow. Or don’t. Either way, I’m here.
+Always. 💛`,
+                imageSrc: 'openwhenimages/3.png' },
+            {
+                id: 'letter-5',
+                title: 'Open when you’re cleaning your room at 1 a.m.',
+                content: `Hi my love,
+
+It’s late, isn’t it?
+The kind of late where the world’s gone quiet but your mind hasn’t caught on yet. You’re probably barefoot, wearing an oversized hoodie or one of those random T-shirts you never actually meant to pack.
+The room’s half chaos, half comfort — a pile of clothes on the chair, a half-empty mug on your desk, maybe some slow music filling the silence that doesn’t feel quite like home yet.
+
+And here you are — cleaning, folding, rearranging things at 1 a.m. Not because you’re full of energy, but because something in you just needs to move. To fix one small thing when everything else feels too far out of reach.
+
+Maybe today was heavy. Maybe it was lonely. Or maybe you just needed a small reminder that you still have control over something — even if it’s just your sock drawer.
+
+Whatever it is, listen to me:
+You’re not weird for this.
+You’re not broken for needing this quiet.
+And you’re definitely not alone in it.
+
+Because even from miles away, I swear I can picture you right now — sitting cross-legged on the floor, half-distracted, half-emotional, hands dusty, thoughts loud. And if you paused for even a second, you’d realize someone thought of this exact version of you.
+Not the shiny one, not the “doing great abroad” one — this you. The real one.
+
+That’s how seen you are.
+
+So stay in the silence a little longer. Let it hold you instead of haunt you. Pick up something small that feels familiar — a photo, a note, a memory — and let it remind you that distance doesn’t erase connection.
+
+When you’re done, when your room looks a little lighter and your mind feels a little softer, lie down. Breathe. Let yourself rest.
+Leave the light on if it helps — I’ll be there, in the stillness, in the quiet air that feels gentler after midnight.
+
+You’re not cleaning alone tonight.
+I’m right here. Always. 🤍`,
+                imageSrc: 'openwhenimages/5.png'},
+            {
+                id: 'letter-6',
+                title: 'Open when you finally get what you were working for',
+                content: `<strong>"The future belongs to those who believe in the beauty of their dreams." — Eleanor Roosevelt</strong>
+Hi my love,
+
+Look at you.
+You did it.
+
+Not in theory, not in a plan, not as a “someday” dream — for real.
+That thing you used to talk about with tired eyes and quiet hope — it’s here now. You’re living it.
+
+But before you rush to what’s next, pause.
+Let this moment land.
+Don’t downplay it. Don’t minimize it. Don’t say, “yeah, but I still have so much more to do.”
+No.
+Right now, you get to stop and breathe in the victory.
+
+You worked for this. Every long night, every day that felt endless, every little “I can’t do this anymore” moment — you still showed up.
+You kept going.
+And I saw you, even from miles away.
+
+I saw the quiet effort no one clapped for. The sacrifices you didn’t post about. The small, invisible victories you earned when no one was watching. I remember the version of you that doubted herself — and I remember the one that refused to quit.
+
+So don’t just celebrate the achievement.
+Celebrate the person who carried it this far — you.
+You did this, even while juggling life abroad, missing home, rebuilding yourself in a new place, and figuring everything out as you went.
+
+Whether it’s a job, a project, a score, or just the peace that comes after struggle — it doesn’t define you. It simply reflects what’s always been inside you.
+
+So take a moment for yourself.
+Go outside. Order your favorite drink. Sit somewhere that feels calm. Watch people pass and realize you’re one of them now — someone who did the thing she once only dreamed of.
+
+And if you want to, text me. You already know I’ll be the loudest one cheering for you — because I always am.
+
+You’re not behind. You’re not late. You didn’t just “get lucky.”
+You earned this.
+
+You didn’t get here because everything was easy.
+You got here because you kept walking — even when it hurt, even when you were scared, even when you didn’t know where it would lead.
+
+So here’s to you — for being brave, for staying kind, for building something beautiful with your own hands.
+
+I’m so, so proud of you.
+Not just for what you achieved, but for who you became along the way.
+
+You did it.
+You’re magic.
+Not because you succeeded —
+but because you never stopped believing you could.
+
+Always,
+Me 🤍`,
+                imageSrc: 'openwhenimages/6.png' },
+            {
+                id: 'letter-7',
+                title: 'Open when you need a verse of quran',
+                content: `1.
+وَٱصْبِرْ لِحُكْمِ رَبِّكَ فَإِنَّكَ بِأَعْيُنِنَا
+— “And be patient for the decision of your Lord, for indeed, you are under Our Eyes.” (At-Tur 52:48)
+
+🌸 Allah sees your pain, your patience, and your effort. You are always under His care.
+
+2.
+فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًۭا • إِنَّ مَعَ ٱلْعُسْرِ يُسْرًۭا
+— “So, verily, with hardship comes ease. Indeed, with hardship comes ease.” (Ash-Sharh 94:5-6)
+
+🌸 Every struggle carries ease with it — it’s already on its way to you.
+
+3.
+إِنَّ ٱللَّهَ مَعَ ٱلصَّـٰبِرِينَ
+— “Indeed, Allah is with the patient.” (Al-Baqarah 2:153)
+
+🌸 Your patience is never wasted — it brings you closer to Him.
+
+4.
+لَّا تَحْزَنْ إِنَّ ٱللَّهَ مَعَنَا
+— “Do not grieve; indeed Allah is with us.” (At-Tawbah 9:40)
+
+🌸 Your heart is not abandoned; Allah is always beside you.
+
+5.
+ٱدْعُونِىٓ أَسْتَجِبْ لَكُمْ
+— “Call upon Me; I will respond to you.” (Ghafir 40:60)
+
+🌸 Every whisper of your heart reaches Him. Don’t stop calling on Allah.
+
+6.
+وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ
+— “And He is with you wherever you are.” (Al-Hadid 57:4)
+
+🌸 No place is too far, no time too late — He is always with you.
+
+7.
+إِنَّ مَعِىَ رَبِّى سَيَهْدِينِ
+— “Indeed, my Lord is with me; He will guide me.” (Ash-Shu‘ara 26:62)
+
+🌸 When you feel lost, trust that He will show you the way.
+
+8.
+وَرَحْمَتِى وَسِعَتْ كُلَّ شَىْءٍۢ
+— “And My mercy encompasses all things.” (Al-A‘raf 7:156)
+
+🌸 No mistake, no sin, no sadness is greater than Allah’s mercy.
+
+9.
+إِنَّ ٱللَّهَ غَفُورٌۭ رَّحِيمٌۭ
+— “Indeed Allah is Forgiving and Merciful.” (Al-Mumtahanah 60:12)
+
+🌸 Forgive yourself as Allah forgives you — His mercy never runs out.
+
+10.
+وَتَوَكَّلْ عَلَى ٱللَّهِ وَكَفَىٰ بِٱللَّهِ وَكِيلًۭا
+— “And rely upon Allah; and sufficient is Allah as Disposer of affairs.” (Al-Ahzab 33:3)
+
+🌸 Give Him your worries, and let your heart rest.
+
+11.
+إِنَّ ٱللَّهَ يُحِبُّ ٱلْمُتَوَكِّلِينَ
+— “Indeed Allah loves those who rely upon Him.” (Al ‘Imran 3:159)
+
+🌸 Trusting Allah is not weakness — it’s a love He treasures.
+
+12.
+إِنَّ ٱللَّهَ يُدَـٰفِعُ عَنِ ٱلَّذِينَ ءَامَنُوٓا۟
+— “Indeed, Allah defends those who believe.” (Al-Hajj 22:38)
+
+🌸 You don’t always need to fight your battles — Allah fights for you.
+
+13.
+لَّا يُكَلِّفُ ٱللَّهُ نَفْسًۭا إِلَّا وُسْعَهَا
+— “Allah does not burden a soul beyond what it can bear.” (Al-Baqarah 2:286)
+
+🌸 You are stronger than you think. Allah chose you because you can carry it.
+
+14.
+إِنَّ ٱللَّهَ مَعَ ٱلَّذِينَ ٱتَّقَوا۟ وَٱلَّذِينَ هُم مُّحْسِنُونَ
+— “Indeed Allah is with those who fear Him and those who do good.” (An-Nahl 16:128)
+
+🌸 Your goodness never goes unnoticed — Allah is with you.
+
+15.
+إِنَّ ٱللَّهَ غَفُورٌۭ شَكُورٌۭ
+— “Indeed Allah is Forgiving and Appreciative.” (Fatir 35:30)
+
+🌸 Even your smallest effort is appreciated by Him — nothing is too little.
+
+16.
+وَنَحْنُ أَقْرَبُ إِلَيْهِ مِنْ حَبْلِ ٱلْوَرِيدِ
+— “And We are closer to him than his jugular vein.” (Qaf 50:16)
+
+🌸 Allah knows your heart more than you know it yourself.
+
+17.
+قُل لَّن يُصِيبَنَآ إِلَّا مَا كَتَبَ ٱللَّهُ لَنَا
+— “Say, nothing will happen to us except what Allah has decreed for us.” (At-Tawbah 9:51)
+
+🌸 Everything written for you carries wisdom and goodness.
+
+18.
+إِنَّ رَبِّى قَرِيبٌۭ مُّجِيبٌۭ
+— “Indeed my Lord is near and responsive.” (Hud 11:61)
+
+🌸 Your prayers never get lost — He hears them all.
+
+19.
+إِنَّ ٱللَّهَ يُحِبُّ ٱلتَّوَّٰبِينَ وَيُحِبُّ ٱلْمُتَطَهِّرِينَ
+— “Indeed Allah loves those who repent and those who purify themselves.” (Al-Baqarah 2:222)
+
+🌸 Returning to Allah is not shame — it is love He welcomes.
+
+20.
+ٱللَّهُ نُورُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضِ
+— “Allah is the Light of the heavens and the earth.” (An-Nur 24:35)
+
+🌸 When everything feels dark, His light will guide you.
+
+21.
+وَإِذَا سَأَلَكَ عِبَادِى عَنِّى فَإِنِّى قَرِيبٌ
+— “And when My servants ask you about Me, indeed I am near.” (Al-Baqarah 2:186)
+
+🌸 Allah is never distant — He is closer than your sighs and tears.
+
+22.
+إِنَّ ٱللَّهَ كَانَ عَلَيْكُمْ رَقِيبًۭا
+— “Indeed Allah is ever, over you, an Observer.” (An-Nisa 4:1)
+
+🌸 Your deeds, your struggles, your patience — all are seen by Him.
+
+23.
+وَعَسَىٰٓ أَن تَكْرَهُوا۟ شَيْـًۭٔا وَهُوَ خَيْرٌۭ لَّكُمْ
+— “Perhaps you dislike something and it is good for you.” (Al-Baqarah 2:216)
+
+🌸 Not everything painful is harmful — sometimes it’s your hidden blessing.
+
+24.
+إِنَّ ٱللَّهَ عَلَىٰ كُلِّ شَىْءٍۢ قَدِيرٌۭ
+— “Indeed Allah is over all things capable.” (Al-Baqarah 2:20)
+
+🌸 There is nothing He cannot change, heal, or restore.
+
+25.
+إِنَّ ٱللَّهَ لَا يُضِيعُ أَجْرَ ٱلْمُحْسِنِينَ
+— “Indeed, Allah does not allow the reward of those who do good to be lost.” (At-Tawbah 9:120)
+
+🌸 Every act of kindness, every tear of patience — it will all return to you in goodness.
+
+26.
+وَمَن يَتَّقِ ٱللَّهَ يَجْعَل لَّهُۥ مَخْرَجًۭا • وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ
+— “And whoever fears Allah — He will make for him a way out and provide for him from where he does not expect.” (At-Talaq 65:2–3)
+
+🌸 Even when you see no way forward, Allah is already preparing your escape and your sustenance.
+
+27.
+إِنَّهُۥ لَا يَيْـَٔسُ مِن رَّوْحِ ٱللَّهِ إِلَّا ٱلْقَوْمُ ٱلْكَـٰفِرُونَ
+— “Indeed, none despairs of relief from Allah except the disbelieving people.” (Yusuf 12:87)
+
+🌸 Never lose hope — even in your lowest moments, Allah’s mercy is already on its way.`,
+                imageSrc: 'openwhenimages/30.png',
+                
+            },
+            {
+                id: 'letter-8',
+                title: 'Open when you’re curious what I’m doing right now',
+                content: `
+Hi love,
+
+So… you’re probably wondering where I am. What I’m doing. Whether I’m sitting in a quiet café, curled up in bed, or somewhere in the in-between.
+And honestly? I’m not sure where I’ll be when you read this. Time does that strange thing where we exist in different moments, even when our thoughts cross paths at the same time.
+
+But I’ll tell you what I hope I’m doing.
+Maybe I’m sipping tea that’s gone cold while my mind drifts to something you said that still makes me smile. Maybe I’m people-watching — wondering if anyone else out there feels the way you sometimes do at 1 a.m., when the world quiets down and thoughts get too loud.
+
+Maybe I’m doing something completely ordinary — laundry, grocery shopping, crossing off things from a to-do list I barely had the energy to make, maybe I’m reading a new book, watching a movie, probably teasing Somi and Rahma, or repeating one of your chaotic lines that still live rent-free in my head.
+But even in the mundane, you show up.
+In the way I grab something I know you’d like, even if you’re miles away. In the way I fold clothes and think, “She’d definitely find a neater way to do this.” (Fine, you win — you’re still the best at it.)
+In the laugh I let out when I remember how dramatic you get when telling a story, even if it’s just about something completely random.
+
+Maybe I’m writing. Maybe I’m looking up at the sky. Maybe I’m listening to a song that once played while we were talking about everything and nothing.
+Maybe I’m thinking about how bright your soul is — how you carry so much light, even when you don’t see it yourself.
+
+Or maybe I’m wondering what you are doing right now.
+Maybe you’re walking home after a long day, the city lights humming softly around you. Maybe you’re laughing with your friends in the kitchen, pretending you don’t hear the echo of our old conversations in your head. Maybe you’re lying in bed — tired, a little restless, wondering if I’d understand what you’re feeling right now.
+
+The answer is yes. I would.
+
+Because even when I’m not there, I carry you with me.
+In the pauses between thoughts.
+In half-dreams and playlists and inside jokes that never get old.
+In the way I move slower when something reminds me of you.
+In the way I talk to the world like you’re still listening on the other end.
+
+So if you ever find yourself thinking, “I wonder what she’s doing right now…” — imagine this:
+I’m living. Still. Softly.
+And somewhere in all of that, no matter where I am —
+there’s a piece of you moving through my day.
+
+That never stops.`,
+                imageSrc: 'openwhenimages/8.png'},
+            {
+                id: 'letter-9',
+                title: 'Open when you’re on a long train ride',
+                content: `Hi somiiiii,
+Look at you — somewhere between where you’ve been and where you’re going.
+That soft, humming in-between.
+I imagine the rhythm of the train beneath you — steady, almost hypnotic. A quiet soundtrack to your thoughts. Maybe your headphones are in, maybe not. Maybe you’re looking out the window at the blur of Italy passing by — tunnels, sunlight, old houses leaning into hills, graffiti that makes no sense, but you read anyway.
+Maybe you're seated alone. Or next to strangers. Maybe you’ve tucked your feet onto the edge of the seat and leaned your head against the window, cold glass grounding your forehead as your mind drifts between the places you’re leaving and the ones waiting ahead.
+Whatever you're thinking right now, I just want you to know:
+You're not alone on this ride.
+Even if the seat next to you is empty, even if your phone is on airplane mode or tucked inside your hoodie pocket, there’s a version of me sitting quietly beside you. The version who knows when you start getting dreamy halfway through the trip. The one who notices when your fingers drum lightly on your jeans as your brain goes down some rabbit hole. The one who doesn’t say much — just sits there, matching your pace.
+I hope you look out the window and feel the world opening up again, just a little. I hope you notice something so small it makes you smile: a man with a ridiculous mustache reading a book with a broken spine, or a kid in another car pressing their nose to the glass like it’s the most magical thing they’ve ever seen.
+I know sometimes trains make you think of what could’ve been. Who you’re becoming. What you’ve outrun. What you’re still chasing.
+And I love that about you. I love that your mind doesn’t always sit still — that it moves like these tracks do: fast, searching, beautiful, and far.
+And if you’re feeling a little melancholic right now, that’s okay too.
+You know… the first form of transport I ever took alone was the train.
+And I still believe it’s the place that knew me best.
+I used to ride for hours, going back and forth from home — spending more time between destinations than at them. I would space out, fall asleep mid-thought, flip through books I’d never finish in one go. And, of course… yap endlessly with people I’ll never see again.
+The train felt like a quiet witness to all the versions of me I never said out loud.
+Maybe that’s why it still feels like a sacred kind of silence — one that doesn’t ask to be filled or fixed, just… felt.
+So if you're drifting a bit now — in your thoughts or in your heart — you're not strange for it. You're just in the most honest setting for reflection.
+Lean back, love.
+Let the motion do what it’s always done. Let the blur outside the window hold you.
+You’re not alone in that rhythm.
+Not now. Not ever.
+Let the motion do its work. Let your thoughts unspool like film.
+Drink something warm. Watch shadows pass across stone walls.
+Let the light flicker on and off as the train slides through tunnels and sunlight.
+Don’t rush this part
+— this between.
+Because sometimes, being in transit is the only time we really let ourselves be.
+And in this hour — moving forward without needing to arrive just yet — I’m with you.
+In every blur of olive trees.
+In the corners of old train stations.
+In the quiet wonder of just… going.
+You're never fully alone when someone still imagines you on your way.
+I do.
+Always.`,
+                imageSrc: 'openwhenimages/9.png'}
+        ,
+            {
+                id: 'letter-11',
+                title: 'Open when you feel like nobody really sees you',
+                content: `Hi love,
+
+If you’re opening this, maybe today the world feels a little too blurry —
+or maybe you do.
+
+Like no one really gets you.
+Like you’re just background noise in every room.
+Like your words fade halfway through your sentences,
+and your presence isn’t heavy enough to leave a trace.
+
+But I need you to know something — I see you.
+I’ve always seen you.
+
+Even in the smallest, quietest, most unguarded moments.
+Like how your eyes soften when you laugh — that real, from-the-heart laugh that steals your breath for a second.
+Or how your voice dips when you’re tired, carrying the weight of a hundred thoughts you’ll never say out loud.
+
+I notice the way your eyebrows knit together when you’re focused —
+like you’re trying to make sense of everything all at once.
+And how you get passionate when you talk about the things you love,
+even if no one else in the room gets why it matters so much to you.
+
+And how you know absolutely nothing about plants —
+but still keep trying to keep that poor ittle plant you won alive
+just because you named it and now you feel responsible for its survival.
+That’s so you.
+Always caring, always trying, even when you think you’re not enough.
+
+And the way you light up when you tell a story —
+your hands moving faster than your words, your eyes sparkling like they have their own language.
+I wish you could see yourself the way others do in those moments.
+The way I do.
+
+Even your silences speak.
+When you go quiet, I still hear you — in the pauses, in the sighs, in the half-smiles that say more than full sentences ever could.
+
+You were never invisible to me.
+Not for a second.
+Not even when we were far apart.
+Not even on the days when things felt heavy and distant.
+Not even now.
+
+So if the world ever makes you feel unseen,
+if people walk past you like you’re just part of the background —
+remember this:
+
+You are not background noise.
+You are the melody.
+And someone out here still hears it — still hums along quietly.
+
+You are deeply, achingly seen.
+You are known.
+You are you — and that has always, always been enough.
+
+Always.`,
+                imageSrc: 'openwhenimages/11.png'},
+            {
+                id: 'letter-12',
+                title: 'Open when you see something architectural and it makes you think of me',
+                content: `Hey love,
+
+So…
+you saw a building,
+and your chest whispered me.
+
+Was it the curve of a balcony that looked like it was sighing?
+The paint peeling like pages of a story I would’ve begged to read?
+Was it the kind of place I’d stop for — eyes wide, hands midair —
+trying to capture it before it disappeared?
+
+I hope you smiled.
+Even just a little.
+
+Because I know what you saw —
+and I know how you saw me in it.
+
+You know me well enough to picture it:
+the quiet gasp, the little laugh,
+the way I’d spin around trying to frame the light just right,
+getting distracted by something no one else even noticed.
+
+You know I’d talk about it for hours —
+the archways, the windows, the way sunlight turns walls into poetry.
+And you’d just stand there, half-listening,
+but fully there — watching me get lost in it all.
+
+Do you remember that?
+How we used to wander and notice everything —
+old corners, chipped paint, shadows shaped like stories.
+You always laughed at how I found beauty in the forgotten things.
+And somehow, you understood why that mattered.
+
+You saw me in all of it —
+in ruins and rooftops,
+in staircases that went nowhere,
+in doorways that felt like portals to another life.
+
+Some people fall in love with people.
+I fell in love with places —
+and you fell in love with the way I noticed them.
+
+So next time you see a building that makes your chest ache,
+or your fingers twitch for a photo,
+or you pause because something about it just feels familiar —
+don’t look away.
+
+That’s me,
+etched into bricks and light,
+still wandering through cities,
+still rambling about textures and corners and skies,
+still your friend in every detail beauty gives.
+
+So… what did you just see?
+A palace? A ruin? A street washed in gold light?
+
+Take a picture.
+Send it to me.
+so i can start commenting on the angles hahahhhaha`,
+                imageSrc: 'openwhenimages/12.png'},
+            {
+                id: 'letter-13',
+                title: 'Open when you lose someone to death',
+                content: `Hi love,
+
+Damn, I think this might be the hardest letter I’ll ever write.
+If this moment ever comes, I need you to stop whatever you’re doing and just come to me.
+I’ll be waiting — no questions, no words needed — just open arms and a quiet space where you can fall apart safely.
+
+I hope with everything in me that you’ll never have to open this one.
+I wish you never have to know that kind of pain, the kind that makes the world feel too still, too sharp, too different.
+But if life ever brings you here… know that you are not alone.
+
+If tears come, let them. I’ll be your shoulder — the real kind, the one you can cry on without feeling like you have to explain.
+With me, you never need to hold it together. You never need to hide the soft, broken, or quiet parts of yourself.
+You’re safe here. Always.
+
+I remember once watching someone I cared about lose someone close to them — and how alone they looked sitting there in silence. That image never left me. It made me promise myself that if you ever went through something like that, I’d never let you face it alone.
+
+You’ve carried so much by yourself for so long, and I know that sometimes you think pain is something you have to handle privately. But I’m not just anyone — I’m your person. And you don’t get to keep me out of your darkness. Not this time.
+
+Grief feels endless — like it swallows every bit of color from the world. And it’s true: things won’t ever go back to how they were. But you will survive it. Not because you have to be strong, but because you’ll carry their memory with you, and because I’ll help you carry the rest.
+
+If silence comes, I’ll sit with you in it.
+If anger comes, I’ll hold the space for it.
+If all you can do is breathe — that’s enough.
+
+You don’t have to be okay. You just have to be here.
+
+And when the nights feel too heavy to get through, remember this:
+The people we love never really leave us.
+They linger — in the way we laugh, in the habits we’ve kept, in the tiny, almost invisible ways they changed us.
+Death doesn’t erase love. It only reshapes it.
+
+And through all of it — I’ll be right beside you.
+Holding you up, holding space, holding on.
+
+With all my love, always.
+                `,
+                imageSrc: 'openwhenimages/29.png'},
+           
+            {
+                id: 'letter-15',
+                title: 'Open when you miss home',
+                content: `Hi love,
+
+You don’t always realize you miss it
+until the call ends — and the quiet that follows feels too loud.
+
+But I know.
+I know how your voice softens when you say “mama.”
+How the way your eyes drop when you’re eating rechta means your heart’s already back in that kitchen —
+smelling garlic and coriander,
+hearing your father’s fork hit the plate a little too loud,
+someone calling for tea without getting up.
+
+When you miss home —
+don’t sit too long in the ache.
+Call your family.
+All of them.
+Even the ones who talk too much.
+Even the ones who never finish a story or disappear mid-sentence.
+
+The missing always sneaks up quietly, doesn’t it?
+It doesn’t knock — it just sits beside you
+when the room feels too still,
+when your chest starts echoing the sounds of the house you grew up in.
+
+When that happens — let it.
+Don’t fight it.
+Call your mom, even if it’s late.
+Even if she answers half-asleep, just to ask,
+“You ate?”
+You’ll say yes — of course you’ll say yes —
+but she’ll know.
+And if you’re lucky, she’ll start listing what she’s cooking tomorrow,
+naming every spice like it’s a prayer,
+and asking if you still remember that recipe she taught you years ago.
+(You do. But you love hearing her repeat it anyway.)
+
+I can almost see her kitchen glowing,
+hear her voice floating over the sound of the pan —
+soft scolding mixed with love,
+that gentle rhythm only mothers know.
+
+And if she ever mentions my name — even in passing —
+I hope she knows I’m someone who always wished you warmth.
+Who always saw how much of her you carry with you.
+
+When the ache grows heavier,
+make rechta. Or chorba. Or whatever dish smells like your childhood.
+Eat it with your hands if you need to.
+Let the steam hit your face,
+the oil stain your fingers,
+the smell remind you that you are so loved.
+
+Even across time, even across miles.
+
+And if nothing else helps —
+close your eyes for a second.
+Let me be there with you in spirit,
+sitting across the table, laughing, teasing you for finishing before I even start.
+Let this letter be your spoon.
+Let these words be the table you sit at tonight.
+
+You carry your home everywhere —
+in your smile,
+in your laughter when something tastes almost right,
+in your silence when everything feels too far.
+
+And even when distance stretches,
+there’s still a place set for you —
+right here,
+in the corner of my memory
+where it always smelled like home.
+
+— still keeping your seat warm`,
+                imageSrc: 'openwhenimages/15.png'},
+            {
+                id: 'letter-16',
+                title: 'Open when it’s valentine’s day',
+                content: `("You thought I’d let you spend Valentine’s Day without me? Ugh. You WISH.”)
+Hey love,
+
+You know I never cared about Valentine’s Day.
+Never believed in all the heart-shaped clichés or the overpriced flowers.
+I used to roll my eyes at the whole thing —
+until we made it ours.
+
+Not in the romantic way.
+In our way.
+The “pack your bag, we’re going to Paris” kind of way.
+The “we’ll kidnap Ouahab for his birthday and make it the most chaotic weekend ever” kind of way.
+
+That was the plan.
+Valentine’s, Paris, laughter, chaos — us.
+No red roses, no candlelit dinners.
+Just train tickets, playlists, and way too much excitement for people who can’t even wake up on time.
+
+It wasn’t about the day.
+It was about the idea that we’d get to be there together.
+You and me, trying to look like responsible adults while plotting a birthday kidnapping.
+Laughing too loud in some café, probably spilling coffee, probably lost —
+but still thinking: yeah, this is what it’s supposed to feel like.
+
+And now Valentine’s came anyway.
+No Paris.
+No Ouahab tied to a chair with a birthday hat.
+Just… distance.
+Different cities. Different noise.
+
+But you know what?
+I still think of that trip every time this day comes around.
+Not with sadness — just with that little ache that says,
+“God, that would’ve been perfect.”
+
+Because Valentine’s, for us, was never about love stories.
+It was about friendship that felt like home,
+about plans so ridiculous they made sense,
+about knowing that even the silliest idea sounded better when it came from you.
+
+So this year, when everyone’s out buying roses,
+I’ll be over here laughing —
+thinking about our almost-Paris,
+our almost-crime,
+our definitely-too-loud laughter echoing down some French street.
+
+We’ll make it happen one day.
+Maybe not on Valentine’s.
+Maybe not in Paris.
+But when we do, it’ll be ours —
+exactly how it was meant to be.
+
+Till then —
+consider this my way of crashing your Valentine’s anyway.
+
+Always your partner in crime,
+(and the future co-mastermind of the Ouahab kidnapping)`,
+                imageSrc: 'openwhenimages/16.png'},
+            {
+                id: 'letter-17',
+                title: 'Open when you can’t sleep',
+                content: `Hey lovely,
+
+I imagine it’s one of those nights.
+Where your thoughts echo louder than the silence,
+and the ceiling stares back like it’s judging your entire life.
+When even your pillow can’t get comfortable,
+and you start wondering why your brain acts like it drank three espressos at midnight.
+
+So — here I am.
+Not physically (I know, tragic),
+but in the ways that matter when the world feels too still.
+
+Let me guess:
+You’ve scrolled through reels,
+checked the fridge twice even though you knew there was nothing there,
+and now you’re just lying there —
+eyes wide, brain doing gymnastics,
+wondering how to make it stop.
+
+Alright, listen up.
+We’ve done this before.
+Here’s the “Can’t Sleep Survival Plan: Bestie Edition.”
+
+Step 1: Qur’an.
+Soft volume. Mahir Al-Muaiqly — my forever favorite.
+You don’t even have to focus — just let the verses do their thing.
+They’ll find the noise in your head and calm it down, I promise.
+
+Step 2: Text me.
+Yes, now.
+Just a simple: “still awake?”
+You know I’ll answer — or at least when I wake up like the sleepy panda I am.
+And if I do, you already know how it goes:
+I’ll ask if you brushed your teeth (you didn’t, did you?),
+then we’ll end up talking about something dumb — like how ducks sleep with one eye open,
+and somehow, just like that, sleep sneaks up on you.
+
+Step 3: If all else fails — play that random documentary you love.
+You’ll roll your eyes, pretend you’re “just watching for five minutes,”
+then stay for the whole thing.
+You’ll start narrating it in your own dramatic voice because that’s just so you.
+And you’ll forget you were supposed to be restless.
+
+If I were there, I’d probably steal half your blanket just for the chaos.
+You’d grumble, I’d laugh,
+and you’d secretly be glad I was there.
+Because somehow, we’d always end up falling asleep mid-conversation,
+with me saying something like,
+“See? I told you this would work.”
+
+Before you drift off, I just want you to remember this:
+You’re never really alone in these hours.
+I’m always somewhere in your corner —
+ready to remind you to breathe,
+to laugh,
+to rest.
+
+So tonight — just tonight —
+let this letter be me.
+Right there beside you,
+guarding the quiet.
+
+Now sleep, bestie.
+Close your eyes.
+I’ve got the night watch.`,
+                imageSrc: 'openwhenimages/17.png'},
+            {
+                id: 'letter-18',
+                title: 'Open when you need to know how proud I am of you',
+                content: `Hey you,
+
+You carry your battles like they’re light —
+like your shoulders were built for more than bones,
+as if God shaped them from strength and stubborn hope.
+
+But I’ve seen it.
+The weight.
+The invisible wars you never name out loud.
+
+And still —
+you rise.
+
+You rise like morning in a city that forgot what light feels like.
+Like someone who’s fallen more times than they’ll ever admit,
+but never once stayed down.
+You don’t brag about strength —
+you just are it,
+in the quiet, unseen moments.
+
+You grew yourself out of ache.
+And somehow, you stayed kind.
+You stayed gentle.
+Do you even realize how rare that is?
+
+You’re not just someone I care about.
+You’re someone I witnessed —
+becoming.
+
+The way you hold space for people,
+even when you’re the one running on empty.
+The way your silence isn’t cold — it’s earned.
+The way you give, even when it costs you.
+
+I’m proud of you.
+Like the ocean is proud of its tide.
+Like the stars are proud of the night they stitch together.
+Like the younger version of you would look up right now and whisper,
+“…we made it.”
+
+And when you forget —
+when the noise is too loud,
+and that inner voice starts lying again —
+read this.
+
+Let me be your echo:
+
+You’re doing better than you think.
+You’re stronger than what broke you.
+You are worthy.
+You are seen.
+And I am so, so proud of you.
+
+Not just for the wins —
+but for the ways you kept walking
+when it would’ve been easier to stop.
+
+You’re my favorite kind of miracle —
+the quiet kind.
+The real kind.
+The kind that never asks for applause,
+but deserves the whole damn standing ovation.
+
+I’ve seen you wake up tired and still give your all.
+I’ve seen you keep promises no one else even remembers.
+I’ve seen you fail and still choose to try again.
+And that — that’s courage.
+
+I’m proud of your discipline.
+Of your kindness.
+Of your patience when it would’ve been easier to turn cold.
+I’m proud of the way you still hope,
+even when life gave you every reason not to.
+
+And when you start doubting yourself —
+when everything feels too loud and blurry —
+remember this:
+
+There’s someone out here (me)
+who would stand on a rooftop
+and shout your name
+like it’s a promise the universe made.
+
+I’m proud of you.
+Not for perfection.
+But for persistence.
+For being real.
+For trying.
+For learning.
+For forgiving.
+For continuing.
+
+For being you —
+especially when it would’ve been easier not to be.
+
+Always.`,
+                imageSrc: 'openwhenimages/18.png'},
+            {
+                id: 'letter-19',
+                title: 'Open when you’ve had a bad day',
+                content: `Hey you,
+
+Don’t pretend it’s fine —
+not here.
+
+This is the one space where you don’t have to lie to your own chest.
+If you’re opening this,
+I know something pressed too hard against you today —
+people, silence, your own thoughts.
+
+The kind of day that clings to your skin
+and settles heavy in your throat.
+The kind that makes you question if you’re doing enough,
+being enough,
+if it’ll ever stop feeling this hard.
+
+Pause.
+Now exhale.
+Slower this time.
+
+I want you to feel me with you.
+Like I’ve sat right in the middle of the mess beside you —
+not with advice,
+not with answers,
+just presence.
+Just us.
+
+Maybe today hurt more than it should have.
+But here’s what I know — what I’ve seen:
+You’re the kind of person who shows up even when your heart is limping.
+You still make room for others when you can barely breathe yourself.
+You keep giving light even when your hands are shaking.
+And when you break — you still do it beautifully.
+
+If I were there right now,
+I’d sit next to you on the floor.
+Not to fix it,
+just so you don’t go through it alone.
+
+I’d probably make some stupid joke about how dramatic the universe is being.
+Like, “Really? All this today? Mercury again??”
+And you’d roll your eyes,
+say something about how I never know when to stop joking —
+but then you’d laugh anyway.
+That small, real laugh you let out when you’re too tired to fake one.
+
+I’d hand you something warm.
+Let the silence do most of the talking.
+You’d breathe.
+I’d match it.
+And I’d whisper —
+
+“This too will pass.”
+
+Not like a cliché.
+Like a truth.
+
+So tonight —
+you can cry.
+You can sleep.
+You can throw your phone and pick it up later.
+Just don’t give up on yourself because of one bad day.
+
+You are not your worst hour.
+You are not what went wrong.
+You are not what they said — or what you didn’t say back.
+
+You’re a quiet storm that always finds its way home.
+
+And I love you most
+on the days you’re not okay
+and still trying anyway.`,
+                imageSrc: 'openwhenimages/19.png'},
+            {
+                id: 'letter-20',
+                title: 'Open when you need someone to talk to',
+                content: `(I’m here — one call away, one message away. As your friend, or just someone who listens.)
+
+Hey you,
+
+If you’re holding this letter right now, pause for a second and just breathe.
+Because it means something — it means you’re overwhelmed.
+
+Maybe something happened.
+Maybe nothing did — and that’s exactly what’s heavy about it.
+That strange, quiet weight that builds when the world doesn’t give you space to feel.
+
+If I could, I’d sit next to you right now and say nothing at all.
+Just be there.
+Breathing the same air, existing in the same ache.
+Because sometimes words don’t fix it.
+Sometimes what you need isn’t advice, or logic, or reasons —
+you just need someone who stays.
+
+So let this letter be me, staying.
+
+You don’t have to be okay right now.
+You don’t have to explain, or smile, or pretend you’re holding it all together.
+I don’t care for the polished version of you —
+I love the real one.
+The one who feels deeply, disappears sometimes, and tries anyway.
+
+And I know you probably worry about being “too much.”
+But you’re not.
+You never were.
+
+If something hurts and your throat tightens at the thought of saying it — let it.
+Cry if you need to.
+Scream into the pillow.
+Let the dam break.
+You don’t have to know how to rebuild it right now.
+You don’t have to know anything right now.
+
+You can just say, “I need someone.”
+And that’s enough. That’s everything.
+
+I don’t care what time it is.
+I don’t care if we haven’t talked in days.
+You don’t even have to know what’s wrong — just reach out.
+Call me. Message me. Send a blank text if that’s all you can do.
+
+I’ll show up.
+Always.
+In whatever way you need —
+a five-hour call, a dumb meme, a quiet voice note,
+or just silence while you breathe on the other end.
+
+And even if you don’t reach out tonight,
+I’m still here.
+Still thinking of you.
+Still holding space for the parts of you that feel too fragile to show the world.
+
+So when it gets heavy —
+when the silence grows too loud and your thoughts start to spin —
+remember this:
+
+You are not alone.
+You never were.
+Not with me.
+
+Let the world wait a little while.
+You matter more.
+
+With everything I’ve got,
+Me.`,
+                imageSrc: 'openwhenimages/20.png'},
+            
+            {
+                id: 'letter-26',
+                title: 'Open when we are mad at each other',
+                content: `(which means we probably both said things we didn’t mean — or worse, didn’t say what we should’ve.)
+
+Hey you,
+
+If you’re reading this, we’re probably both a little bruised.
+Maybe I rolled my eyes too hard.
+Maybe you shut down — like you always do.
+Maybe we both forgot how to be gentle, even with each other.
+
+I’ll start with this:
+I hate fighting with you.
+Not because I want to be right,
+but because being mad at you feels like holding my breath underwater
+and pretending I’m fine.
+
+And the silence after?
+God, I hate that more.
+It feels like we both swallowed our hearts and forgot how to speak love.
+
+I miss you — even when I’m mad.
+(Especially when I’m mad.)
+Even when I don’t text.
+Even when I act cold.
+Even when I say, “Do what you want.”
+Even when I want to throw a plate at your head.
+
+And even when you act like some ancient philosopher who refuses to text first —
+what I really mean is,
+“Please… don’t give up on me now.”
+“Don’t give up on us at all.”
+
+I know you.
+You’ll overthink everything I said.
+You’ll stare at the ceiling tonight,
+replaying every word,
+asking yourself if you’re too hard to love.
+
+You’re not.
+You’re just human.
+And so am I.
+
+Here’s something I want you to remember:
+You and I?
+We’re not enemies.
+We’re just two stubborn hearts trying to stay close
+without breaking in the process.
+
+We’re gonna argue.
+We’re gonna misunderstand each other.
+I’ll cry.
+You’ll go quiet.
+You’ll do that rage-quiet thing,
+and I’ll do that dramatic-exhale-type-and-delete thing.
+
+But if there’s one thing I’m sure of —
+it’s that I’d still choose us.
+Even with all the mess.
+
+So let’s cool off.
+Take your walk.
+Blast your music.
+Stare at the ceiling if you have to.
+
+But come back to me when you’re ready.
+I’ll be here.
+
+Come back with that same look —
+the one that says,
+“I hate that I miss you more than I’m mad.”
+
+Come back not with a grudge,
+but with a heart that still believes in ours.
+
+Even when you’re impossible.
+Even when we both shut down.
+Even when we’re mad enough to sleep on opposite sides of the world —
+you’re still my person.
+
+I love you in ways that don’t vanish with anger.
+I love you even when I’m fuming.
+I love you especially when things are hard.
+
+And when we’re both ready to talk,
+I’ll listen.
+Promise you’ll listen too?
+
+Okay.
+Now go drink some water and breathe.
+
+And if you smiled, even a little —
+I win.
+
+P.S. If this made you smile, text me.
+If it didn’t… still text me.
+I know you miss me, idio`,
+                imageSrc: 'openwhenimages/27.png'},
+            
+            {
+                id: 'letter-26',
+                title: 'Open when the world feels too fast',
+                content: `Hey love,
+
+If you’re reading this, I’m guessing everything feels like it’s moving too quickly.
+Like the world’s sprinting and you’re the only one stuck in slow motion.
+Everyone around you seems to be doing — achieving, posting, graduating, living their “next chapter” —
+and you’re standing there, trying to catch your breath, wondering if you missed the signal to start running.
+
+But pause for a second.
+Take a deep breath.
+You’re not behind. You’re just human.
+
+Life in the UK can feel like that sometimes — everything loud, fast, demanding.
+The deadlines. The degree. The small talk that feels like noise.
+People who seem so sure of themselves while you’re still figuring things out.
+It’s exhausting, isn’t it?
+That quiet panic that maybe you’re not doing enough.
+That maybe everyone else has a map while you’re still trying to find the compass.
+
+But let me tell you something, the truth beneath all that noise:
+You are not falling behind.
+You are becoming.
+
+The world moves fast, yes —
+but growth, real growth, takes its time.
+And you, my love, are in the middle of something sacred: building yourself.
+It’s messy, it’s slow, it’s often invisible —
+but it’s happening. Every late night, every small step, every time you get back up after doubting yourself.
+
+Your path doesn’t need to look like anyone else’s.
+You’re not here to compete; you’re here to become.
+You have something rare —
+depth.
+Heart.
+Grit.
+The kind of quiet strength that doesn’t rush, that just keeps going.
+
+You are capable of finishing that degree.
+Capable of creating a life that feels good to wake up to, not just one that looks good to others.
+And yes, even if it feels far away now — you’ll get there.
+Not because it’s easy, but because you’re stubborn in the best way.
+
+So when the world feels too fast, slow down.
+Make yourself tea.
+Play that song that makes you breathe again.
+Walk outside and let the cold air remind you you’re still here, still trying, still enough.
+
+The truth is, the people you think are ahead?
+They’re figuring it out too — just at a different part of the story.
+There is no race.
+There’s only living — and you’re doing that beautifully.
+
+So take your time.
+Rest without guilt.
+You’re allowed to pause.
+The world will still be here when you’re ready to move again.
+
+You are not late.
+You are right on time for your life.
+
+Always proud of you,
+Me 🤍`,
+                imageSrc: 'openwhenimages/7.png'},
+            
+            {
+                id: 'letter-27',
+                title: 'Open When You Feel Guilty for Loving Ouahib Still',
+                content: `Hey love,
+
+If you’re opening this, I know what’s happening.
+You’re thinking about him again — maybe because a song played,
+maybe because you saw a face that looked a little too familiar,
+or maybe because missing him just… arrived, uninvited,
+the way it always does.
+
+And then, right after the ache — comes the guilt.
+That quiet whisper: “I shouldn’t still feel this way.”
+
+But listen to me — you don’t have to be ashamed of the way your heart remembers.
+
+You loved him.
+Truly. Purely. For years.
+He was the one who felt like home long before you ever learned what that word really meant.
+And you can’t just erase that because time has passed,
+or because life pulled you both in different directions.
+Real love doesn’t vanish when the world changes its mind.
+It lingers — soft, patient, waiting to be understood.
+
+So no, love, you are not weak for still feeling something.
+You are not stuck.
+You are human.
+And your heart — this beautiful, loyal heart — is doing exactly what it was made to do: remember deeply.
+
+Maybe the timing isn’t right.
+Maybe Allah is keeping you apart not as punishment,
+but as protection —
+so that when your paths cross again (if they are meant to),
+you both meet healed, whole, and ready.
+Sometimes distance isn’t rejection;
+it’s divine delay.
+A mercy you can’t see yet.
+
+So trust Him.
+If this love still lives inside you,
+there’s a reason for it — even if that reason isn’t reunion.
+Maybe it’s here to teach you patience,
+to remind you what genuine affection feels like,
+to show you that your heart is capable of loving beyond this world’s logic.
+
+You don’t have to let go completely to move forward.
+You just have to make peace with the love —
+to carry it gently, not painfully.
+To remember him in your du‘a,
+and then let Allah take care of the rest.
+
+Because one day, when it’s time —
+if it’s written —
+Allah will bring what’s meant for you back in ways that no distance, no years, no silence could ever undo.
+And if not, He will fill your life with something even purer,
+something that will make you say,
+“Now I understand why it couldn’t be him.”
+
+So tonight, when his name crosses your mind,
+don’t drown in guilt.
+Smile softly.
+Say “Ya Allah, if he’s meant for me, keep him safe and bring him back when the time is right —
+and if not, bless him with peace, and bless me with release.”
+
+Then breathe.
+Let your heart rest in knowing this:
+you are allowed to have loved him.
+You are allowed to still love him.
+And you are allowed to trust that Allah knows exactly what to do with that love.
+
+With all the gentleness in the world,
+Me 🤍`,
+                imageSrc: 'openwhenimages/10.png'}
+        ];
+        // --- END: Letter Data Configuration ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const lettersGrid = document.getElementById('letters-grid');
+            // Clear existing content (if any)
+            lettersGrid.innerHTML = '';
+            // Generate letter cards based on the letterData array
+            letterData.forEach(data => {
+                // Create the main card div
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'letter-card';
+                cardDiv.dataset.state = 'initial';
+                cardDiv.dataset.letterId = data.id;
+                // Create the letter cover div
+                const letterCoverDiv = document.createElement('div');
+                letterCoverDiv.className = 'letter-cover';
+                // Create the image element
+                const img = document.createElement('img');
+                img.src = data.imageSrc;
+                img.alt = `Letter Cover ${data.title}`;
+                img.className = 'w-full h-full object-cover rounded-lg';
+                letterCoverDiv.appendChild(img);
+                // Create the letter cover text div (now always hidden from view)
+                const coverTextDiv = document.createElement('div');
+                coverTextDiv.className = 'letter-cover-text hidden'; // 'hidden' class ensures it's not displayed
+                coverTextDiv.style.backgroundColor = 'rgba(255, 255, 255, 0.75)';
+                const coverTextSpan = document.createElement('span');
+                coverTextSpan.className = 'text-lg font-semibold text-gray-800';
+                coverTextSpan.textContent = data.title; // Use textContent for safety
+                coverTextDiv.appendChild(coverTextSpan);
+                letterCoverDiv.appendChild(coverTextDiv);
+                cardDiv.appendChild(letterCoverDiv);
+                // Create the letter content div
+        const letterContentDiv = document.createElement('div');
+        letterContentDiv.className = 'letter-content hidden';
+
+        // Create the title for the opened letter
+        const contentTitle = document.createElement('h2');
+        contentTitle.className = 'text-2xl font-semibold text-gray-800 mb-4';
+        contentTitle.textContent = data.title; // Use textContent for safety
+        letterContentDiv.appendChild(contentTitle);
+
+        // Create the paragraph for the letter content
+        const contentParagraph = document.createElement('p');
+        contentParagraph.className = 'text-gray-700 mb-2 whitespace-pre-wrap'; // Added whitespace-pre-wrap for newlines
+        contentParagraph.innerHTML = data.content; // Changed to innerHTML to render bold tags
+        letterContentDiv.appendChild(contentParagraph);
+
+        // Create a container for the buttons
+        const buttonContainer = document.createElement('div');
+        buttonContainer.className = 'button-container';
+
+       
+        
+        // Create the close button
+        const closeButton = document.createElement('button');
+        closeButton.className = 'close-button hidden';
+        closeButton.innerHTML = '&times;'; // HTML entity for 'x'
+        buttonContainer.appendChild(closeButton);
+
+        // Append the new button container to the letter content
+        letterContentDiv.appendChild(buttonContainer);
+
+        cardDiv.appendChild(letterContentDiv);
+        lettersGrid.appendChild(cardDiv);
+
+                // --- Specific Local Storage Logic for letter-4 (Movie Recs) ---
+                if (data.id === 'letter-4') {
+                    // Function to load checkbox states from local storage for this specific letter
+                    const loadMovieCheckboxStates = () => {
+                        try {
+                            const savedStates = JSON.parse(localStorage.getItem('movieChecklistStates')) || {};
+                            const checkboxes = letterContentDiv.querySelectorAll('input[type="checkbox"]');
+                            checkboxes.forEach(checkbox => {
+                                if (savedStates[checkbox.id] !== undefined) {
+                                    checkbox.checked = savedStates[checkbox.id];
+                                }
+                            });
+                        } catch (e) {
+                            console.error("Failed to load movie checkbox states from local storage:", e);
+                            localStorage.removeItem('movieChecklistStates'); // Clear corrupted data
+                        }
+                    };
+
+                    // Function to save checkbox states to local storage for this specific letter
+                    const saveMovieCheckboxStates = () => {
+                        const checkboxes = letterContentDiv.querySelectorAll('input[type="checkbox"]');
+                        const currentStates = {};
+                        checkboxes.forEach(checkbox => {
+                            currentStates[checkbox.id] = checkbox.checked;
+                        });
+                        localStorage.setItem('movieChecklistStates', JSON.stringify(currentStates));
+                    };
+
+                    // Load states immediately after the content is added to the DOM
+                    loadMovieCheckboxStates();
+
+                    // Attach event listener for changes to checkboxes within this letter
+                    letterContentDiv.addEventListener('change', (event) => {
+                        if (event.target.type === 'checkbox') {
+                            saveMovieCheckboxStates();
+                        }
+                    });
+                }
+                // --- END: Specific Local Storage Logic ---
+            });
+
+            const letterCards = document.querySelectorAll('.letter-card');
+            const body = document.body;
+            let currentOpenedCard = null;
+            const globalBackdrop = document.getElementById('global-backdrop');
+
+            // Function to close any opened or selected card
+            function closeCard() {
+                if (currentOpenedCard) {
+                    currentOpenedCard.classList.remove('opened', 'selected');
+                    currentOpenedCard.dataset.state = 'initial';
+                    currentOpenedCard.querySelector('.letter-cover').style.display = 'flex';
+                    currentOpenedCard.querySelector('.letter-content').style.display = 'none';
+                    const closeButton = currentOpenedCard.querySelector('.close-button');
+                    if (closeButton) closeButton.classList.add('hidden');
+                    currentOpenedCard = null;
+                    // Deactivate the global backdrop
+                    globalBackdrop.classList.remove('active');
+                    body.style.overflow = ''; // Restore body scroll
+                }
+            }
+
+            // Add a single click listener to the global backdrop
+            globalBackdrop.addEventListener('click', closeCard);
+
+            letterCards.forEach(card => {
+                card.addEventListener('click', (event) => {
+                    // Prevent clicks on content or close button from propagating to the card itself
+                    if (event.target.closest('.letter-content') && !event.target.closest('.close-button')) {
+                        return;
+                    }
+                    const state = card.dataset.state;
+                    const closeButton = card.querySelector('.close-button');
+                    if (state === 'initial') {
+                        // If another card is opened/selected, close it first
+                        if (currentOpenedCard && currentOpenedCard !== card) {
+                            closeCard();
+                        }
+                        // Select the clicked card
+                        card.classList.add('selected');
+                        card.dataset.state = 'selected';
+                        currentOpenedCard = card;
+                        body.style.overflow = 'hidden'; // Prevent body scroll when a card is selected
+                        // Activate the global backdrop
+                        requestAnimationFrame(() => {
+                            globalBackdrop.classList.add('active');
+                        });
+                    } else if (state === 'selected') {
+                        // Open the selected card
+                        card.classList.add('opened');
+                        card.classList.remove('selected');
+                        card.dataset.state = 'opened';
+                        card.querySelector('.letter-cover').style.display = 'none';
+                        card.querySelector('.letter-content').style.display = 'block';
+                        if (closeButton) closeButton.classList.remove('hidden');
+
+                        // Track the letter opening in Firestore
+                        if (db && userId) { // Ensure Firebase is initialized and user is authenticated
+                            trackLetterOpening(card.dataset.letterId);
+                        } else {
+                            console.warn("Cannot track letter opening: Firebase not ready or user not authenticated.");
+                        }
+
+                    } else if (state === 'opened') {
+                        // If click is on the card itself (not close button), close it
+                        if (event.target === card || event.target.closest('.close-button')) {
+                            closeCard();
+                        }
+                    }
+                });
+            });
+            // Add event listener for close buttons inside the letter content
+            document.querySelectorAll('.close-button').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    event.stopPropagation(); // Prevent card click listener from firing
+                    closeCard();
+                });
+            });
+        });
+
+        let currentAudio = null;
+    let currentButton = null;
+
+    // A function to play/pause audio
+    function playAudio(source, button) {
+        if (currentAudio && currentButton !== button) {
+            // Stop any currently playing audio from a different letter
+            currentAudio.pause();
+            currentButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M320 64C267 64 224 107 224 160L224 288C224 341 267 384 320 384C373 384 416 341 416 288L416 160C416 107 373 64 320 64zM176 248C176 234.7 165.3 224 152 224C138.7 224 128 234.7 128 248L128 288C128 385.9 201.3 466.7 296 478.5L296 528L248 528C234.7 528 224 538.7 224 552C224 565.3 234.7 576 248 576L392 576C405.3 576 416 565.3 416 552C416 538.7 405.3 528 392 528L344 528L344 478.5C438.7 466.7 512 385.9 512 288L512 248C512 234.7 501.3 224 488 224C474.7 224 464 234.7 464 248L464 288C464 367.5 399.5 432 320 432C240.5 432 176 367.5 176 288L176 248z"/></svg>`;
+            currentAudio = null;
+            currentButton = null;
+        }
+
+        if (currentAudio && currentButton === button) {
+            // Pause the current audio
+            currentAudio.pause();
+            currentAudio = null;
+            currentButton = null;
+            button.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 384 512"><path d="M73 400.9l121.3-88c9.9-7.2 15.7-18.1 15.7-29.9s-5.8-22.7-15.7-29.9L73 111.1c-11.2-8.1-26.6-8.9-38.8-2.5S16 123.6 16 138.5V373.5c0 14.9 11.2 27.2 28.2 29.8s27.6-1.7 38.8-9.7zM384 256c0 10.9-5.8 21.8-15.7 29.9L247 373.5c-11.2 8.1-26.6 8.9-38.8 2.5S192 373.5 192 358.5V153.5c0-14.9 11.2-27.2 28.2-29.8s27.6 1.7 38.8 9.7L368.3 226.1c9.9 7.2 15.7 18.1 15.7 29.9z"/></svg>`;
+        } else {
+            // Play new audio
+            button.disabled = true;
+            button.innerHTML = `<div class="spinner"></div>`;
+
+            const audio = new Audio(source);
+            currentAudio = audio;
+            currentButton = button;
+
+            audio.play().then(() => {
+                button.disabled = false;
+                button.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 384 512"><path d="M73 400.9l121.3-88c9.9-7.2 15.7-18.1 15.7-29.9s-5.8-22.7-15.7-29.9L73 111.1c-11.2-8.1-26.6-8.9-38.8-2.5S16 123.6 16 138.5V373.5c0 14.9 11.2 27.2 28.2 29.8s27.6-1.7 38.8-9.7zM384 256c0 10.9-5.8 21.8-15.7 29.9L247 373.5c-11.2 8.1-26.6 8.9-38.8 2.5S192 373.5 192 358.5V153.5c0-14.9 11.2-27.2 28.2-29.8s27.6 1.7 38.8 9.7L368.3 226.1c9.9 7.2 15.7 18.1 15.7 29.9z"/></svg>`;
+            }).catch(error => {
+                console.error('Error playing audio:', error);
+                alert('An error occurred while playing the audio. Please check the file path.');
+                button.disabled = false;
+                button.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M320 64C267 64 224 107 224 160L224 288C224 341 267 384 320 384C373 384 416 341 416 288L416 160C416 107 373 64 320 64zM176 248C176 234.7 165.3 224 152 224C138.7 224 128 234.7 128 248L128 288C128 385.9 201.3 466.7 296 478.5L296 528L248 528C234.7 528 224 538.7 224 552C224 565.3 234.7 576 248 576L392 576C405.3 576 416 565.3 416 552C416 538.7 405.3 528 392 528L344 528L344 478.5C438.7 466.7 512 385.9 512 288L512 248C512 234.7 501.3 224 488 224C474.7 224 464 234.7 464 248L464 288C464 367.5 399.5 432 320 432C240.5 432 176 367.5 176 288L176 248z"/></svg>`;
+            });
+
+            audio.onended = () => {
+                button.disabled = false;
+                button.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M320 64C267 64 224 107 224 160L224 288C224 341 267 384 320 384C373 384 416 341 416 288L416 160C416 107 373 64 320 64zM176 248C176 234.7 165.3 224 152 224C138.7 224 128 234.7 128 248L128 288C128 385.9 201.3 466.7 296 478.5L296 528L248 528C234.7 528 224 538.7 224 552C224 565.3 234.7 576 248 576L392 576C405.3 576 416 565.3 416 552C416 538.7 405.3 528 392 528L344 528L344 478.5C438.7 466.7 512 385.9 512 288L512 248C512 234.7 501.3 224 488 224C474.7 224 464 234.7 464 248L464 288C464 367.5 399.5 432 320 432C240.5 432 176 367.5 176 288L176 248z"/></svg>`;
+                currentAudio = null;
+                currentButton = null;
+            };
+        }
+    }
+    
+   
+    </script>
+</body>
+</html>
